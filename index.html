@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="EcoBuddy">
+  <title>EcoBuddy - แอปแยกขยะ AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; font-family: 'Kanit', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding: 0; background-color: #ecfdf5; color: #064e3b;
+      min-height: 100vh; display: flex; justify-content: center; align-items: center;
+    }
+    .app-container {
+      width: 100%; max-width: 420px; min-height: 100vh;
+      background: linear-gradient(180deg, #d1fae5 0%, #f0fdf4 40%, #ffffff 100%);
+      padding: 28px 22px; display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between; text-align: center;
+      position: relative; overflow: hidden;
+    }
+
+    .screen { display: none; width: 100%; flex-direction: column; align-items: center; justify-content: center; flex: 1; animation: fadeIn 0.35s ease; }
+    .screen.active { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .logo-bubble {
+      width: 140px; height: 140px; background: #ffffff; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; font-size: 70px;
+      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.25);
+      margin-bottom: 24px; border: 6px solid #a7f3d0;
+      animation: bounce 2.5s infinite ease-in-out;
+    }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+    .app-title {
+      font-family: 'Fredoka', sans-serif; font-size: 40px; color: #059669;
+      margin: 0 0 8px 0; letter-spacing: 0.5px;
+    }
+    .app-subtitle { font-size: 16px; color: #047857; margin: 0 0 36px 0; line-height: 1.5; }
+
+    .btn {
+      background-color: #10b981; color: white; border: none;
+      padding: 16px 32px; font-size: 18px; font-weight: 500;
+      border-radius: 50px; cursor: pointer; width: 100%; max-width: 280px;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
+      transition: transform 0.15s, background-color 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      text-decoration: none;
+    }
+    .btn:active { transform: scale(0.95); }
+
+    .camera-box {
+      width: 100%; max-width: 300px; height: 290px;
+      background: #ffffff; border-radius: 28px; border: 4px dashed #6ee7b7;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      margin: 20px 0 28px 0; padding: 20px; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.1);
+    }
+    .camera-icon { font-size: 64px; margin-bottom: 12px; }
+    .hidden-input { display: none; }
+
+    .preview-img {
+      width: 220px; height: 220px; object-fit: cover; border-radius: 24px;
+      border: 5px solid #ffffff; box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+      margin-bottom: 18px;
+    }
+    .result-card {
+      width: 100%; background: #ffffff; border-radius: 24px; padding: 20px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.07); margin-bottom: 20px;
+      border-top: 8px solid #10b981; text-align: center;
+    }
+    .waste-badge {
+      display: inline-block; padding: 6px 16px; border-radius: 20px;
+      font-size: 14px; font-weight: 500; margin-bottom: 8px;
+    }
+    .result-name { font-size: 26px; font-weight: 600; margin: 4px 0; }
+    .confidence-text { font-size: 14px; color: #6b7280; margin-bottom: 12px; }
+    .explain-text {
+      font-size: 15px; color: #374151; background: #f9fafb;
+      padding: 12px 14px; border-radius: 14px; line-height: 1.6; text-align: left;
+    }
+
+    #loading-status { font-size: 14px; color: #059669; margin-top: 14px; font-weight: 500; }
+    .top-bar { width: 100%; display: flex; justify-content: flex-start; margin-bottom: 10px; }
+    .back-btn { background: none; border: none; font-size: 16px; color: #059669; cursor: pointer; padding: 6px 0; font-weight: 500; }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- ==================== หน้า 1: หน้าเปิด ==================== -->
+    <div id="screen-home" class="screen active">
+      <div class="logo-bubble">🌱</div>
+      <h1 class="app-title">EcoBuddy</h1>
+      <p class="app-subtitle">ผู้ช่วยแยกขยะ AI สุดน่ารัก<br>ถ่ายรูปปุ๊บ รู้ปั๊บว่าต้องทิ้งถังไหน!</p>
+      
+      <button class="btn" onclick="goToScreen('screen-camera')">
+        <span>เริ่มสแกนเลย</span> <span>✨</span>
+      </button>
+    </div>
+
+    <!-- ==================== หน้า 2: หน้ากล้องถ่ายรูป ==================== -->
+    <div id="screen-camera" class="screen">
+      <div class="top-bar">
+        <button class="back-btn" onclick="goToScreen('screen-home')">← กลับหน้าแรก</button>
+      </div>
+      
+      <h2 style="margin: 0; color: #065f46; font-size: 24px;">ถ่ายรูปขยะที่ต้องการแยก</h2>
+      <p style="margin: 6px 0 0 0; color: #047857; font-size: 14px;">กดปุ่มด้านล่างเพื่อเปิดกล้องของโทรศัพท์</p>
+
+      <div class="camera-box">
+        <div class="camera-icon">📸</div>
+        <div style="color: #059669; font-weight: 500; line-height: 1.5;">วางขยะไว้ตรงกลางภาพ<br>และให้แสงสว่างเพียงพอ</div>
+      </div>
+
+      <!-- สั่งเปิดแอปกล้องหลังของมือถือโดยตรง -->
+      <input type="file" id="camera-input" class="hidden-input" accept="image/*" capture="environment" onchange="handleImageUpload(event)">
+      
+      <button class="btn" onclick="document.getElementById('camera-input').click()">
+        <span>📷 เปิดกล้องถ่ายรูป</span>
+      </button>
+      <div id="loading-status">กำลังเตรียมโมเดล AI...</div>
+    </div>
+
+    <!-- ==================== หน้า 3: หน้าสรุปผลและอธิบาย ==================== -->
+    <div id="screen-result" class="screen">
+      <div class="top-bar">
+        <button class="back-btn" onclick="goToScreen('screen-home')">← กลับหน้าแรก</button>
+      </div>
+
+      <img id="result-image" class="preview-img" src="" alt="ภาพขยะที่ถ่าย">
+
+      <div class="result-card" id="result-card">
+        <div id="waste-badge" class="waste-badge">ประเภทขยะ</div>
+        <div id="result-name" class="result-name">กำลังวิเคราะห์...</div>
+        <div id="confidence-text" class="confidence-text">ความมั่นใจ: -</div>
+        <div id="explain-text" class="explain-text">
+          กรุณารอสักครู่ ระบบกำลังตรวจสอบภาพขยะของคุณ...
+        </div>
+      </div>
+
+      <button class="btn" onclick="retakePhoto()">
+        <span>🔄 ถ่ายรูปขยะชิ้นต่อไป</span>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- โหลดไลบรารี AI -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+  <script>
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/5OUpOG83N/";
+    let model;
+
+    async function loadModel() {
+      const statusEl = document.getElementById("loading-status");
+      try {
+        model = await tmImage.load(MODEL_URL + "model.json", MODEL_URL + "metadata.json");
+        statusEl.innerText = "✅ พร้อมใช้งานแล้ว!";
+        setTimeout(() => { statusEl.innerText = ""; }, 2500);
+      } catch (e) {
+        statusEl.innerText = "⚠️ โหลดโมเดลไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ";
+      }
+    }
+    loadModel();
+
+    function goToScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+    }
+
+    async function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        const imgEl = document.getElementById("result-image");
+        imgEl.src = e.target.result;
+        goToScreen('screen-result');
+
+        imgEl.onload = async function() {
+          if (!model) {
+            document.getElementById("result-name").innerText = "กำลังโหลด AI...";
+            await loadModel();
+          }
+          await predictImage(imgEl);
+        };
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function predictImage(imgEl) {
+      const predictions = await model.predict(imgEl);
+      let best = predictions[0];
+      for (let i = 1; i < predictions.length; i++) {
+        if (predictions[i].probability > best.probability) {
+          best = predictions[i];
+        }
+      }
+
+      const rawName = best.className;
+      const lowerName = rawName.toLowerCase();
+      const confidence = (best.probability * 100).toFixed(1);
+
+      let info = {
+        title: "ขยะอื่นๆ (" + rawName + ")",
+        badge: "🗑️ ขยะทั่วไป / อื่นๆ",
+        badgeBg: "#e0f2fe",
+        badgeColor: "#0369a1",
+        borderColor: "#38bdf8",
+        desc: "เป็นขยะที่ย่อยสลายยากหรือไม่คุ้มค่าต่อการรีไซเคิล เช่น ซองขนม โฟม หรือทิชชูที่ใช้แล้ว แนะนำให้<b>ทิ้งลงถังขยะสีฟ้า (ขยะทั่วไป)</b> ครับ"
+      };
+
+      if (lowerName.includes("พลาสติก") || lowerName.includes("plastic")) {
+        info = {
+          title: "ขยะพลาสติก",
+          badge: "♻️ ขยะรีไซเคิล (พลาสติก)",
+          badgeBg: "#fef3c7",
+          badgeColor: "#b45309",
+          borderColor: "#fbbf24",
+          desc: "ขวดน้ำหรือบรรจุภัณฑ์พลาสติกที่นำไปแปรรูปใหม่ได้! ก่อนทิ้งแนะนำให้<b>เทน้ำออก ล้างให้สะอาด และบีบให้แบน</b> แล้ว<b>ทิ้งลงถังสีเหลือง (รีไซเคิล)</b> ครับ"
+        };
+      } else if (lowerName.includes("โลหะ") || lowerName.includes("metal") || lowerName.includes("กระป๋อง") || lowerName.includes("can")) {
+        info = {
+          title: "ขยะโลหะ",
+          badge: "🥫 ขยะรีไซเคิล (โลหะ)",
+          badgeBg: "#e5e7eb",
+          badgeColor: "#374151",
+          borderColor: "#6b7280",
+          desc: "กระป๋องน้ำอัดลมหรือเศษโลหะต่างๆ สามารถนำไปหลอมกลับมาใช้ใหม่ได้ 100%! แนะนำให้<b>เทของเหลวออกและบีบกระป๋อง</b> แล้ว<b>ทิ้งลงถังสีเหลือง (รีไซเคิล)</b> ครับ"
+        };
+      } else if (lowerName.includes("กระดาษ") || lowerName.includes("paper")) {
+        info = {
+          title: "ขยะกระดาษ",
+          badge: "📄 ขยะรีไซเคิล (กระดาษ)",
+          badgeBg: "#dcfce7",
+          badgeColor: "#15803d",
+          borderColor: "#22c55e",
+          desc: "กระดาษลัง กระดาษ A4 หรือกล่องกระดาษที่ยังไม่เปื้อนอาหาร/น้ำมัน สามารถรีไซเคิลได้ครับ ควร<b>พับหรือแกะกล่องให้แบน</b> แล้ว<b>ทิ้งลงถังสีเหลือง (รีไซเคิล)</b>"
+        };
+      }
+
+      const card = document.getElementById("result-card");
+      card.style.borderTopColor = info.borderColor;
+
+      const badge = document.getElementById("waste-badge");
+      badge.innerText = info.badge;
+      badge.style.backgroundColor = info.badgeBg;
+      badge.style.color = info.badgeColor;
+
+      document.getElementById("result-name").innerText = info.title;
+      document.getElementById("confidence-text").innerText = `ความมั่นใจของ AI: ${confidence}%`;
+      document.getElementById("explain-text").innerHTML = info.desc;
+    }
+
+    function retakePhoto() {
+      document.getElementById("camera-input").value = "";
+      goToScreen('screen-camera');
+    }
+  </script>
+</body>
+</html>
